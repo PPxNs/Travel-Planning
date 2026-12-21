@@ -4,6 +4,7 @@ import { LoginService } from './login.service.js';
 import { LoginStore } from './login.store.js';
 import type { MailerService, VerificationEmailPayload } from './mailer.service.js';
 import { RegisterService } from './register.service.js';
+import { verifyAuthToken } from './token.util.js';
 
 describe('register + email verification + login', () => {
   let store: LoginStore;
@@ -48,7 +49,9 @@ describe('register + email verification + login', () => {
     assert.equal(afterVerify.ok, true);
     if (afterVerify.ok) {
       assert.equal(afterVerify.status, 200);
-      assert.ok(loginService.verifyToken(afterVerify.data.token));
+      const payload = verifyAuthToken(afterVerify.data.token);
+      assert.ok(payload);
+      assert.equal(payload.email, 'alice@example.com');
     }
   });
 

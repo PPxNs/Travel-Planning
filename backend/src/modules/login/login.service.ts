@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { loginStore, type LoginStore } from './login.store.js';
 import type { AuthServiceResult, LoginTokenPayload, PublicUser } from './login.types.js';
+import { signAuthToken } from './token.util.js';
+
 
 const TOKEN_SECRET = process.env.LOGIN_SECRET || 'dev-only-change-me';
 const TOKEN_TTL_SECONDS = 60 * 60 * 24; // 24h
@@ -32,7 +34,12 @@ export class LoginService {
   login(
     emailRaw: string,
     password: string
-  ): AuthServiceResult<{ token: string; user: PublicUser }> {
+  ): AuthServiceResult<{
+      token: string;
+      tokenType: 'Bearer';
+      expiresIn: number;
+      user: PublicUser;
+    }> {
     const email = emailRaw.trim().toLowerCase();
     const user = this.store.usersByEmail.get(email);
     if (!user) {
@@ -53,14 +60,19 @@ export class LoginService {
       return { ok: false, status: 403, error: 'email not verified' };
     }
 
-    const exp = Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS;
-    const token = signToken({ sub: user.id, email: user.email, exp });
+    const { token, expiresIn } = signAuthToken({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+    });
 
     return {
       ok: true,
       status: 200,
       data: {
         token,
+        tokenType: 'Bearer',
+        expiresIn,
         user: {
           id: user.id,
           email: user.email,

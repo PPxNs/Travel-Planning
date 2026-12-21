@@ -1,27 +1,8 @@
-import { Router, type NextFunction, type Request, type Response } from 'express';
+import { Router} from 'express';
 import { loginService } from './login.service.js';
+import { requireLogin } from './auth.middleware.js';
 
 export const loginRouter = Router();
-
-export interface LoginRequest extends Request {
-  user?: { id: string; email: string };
-}
-
-export function requireLogin(req: LoginRequest, res: Response, next: NextFunction) {
-  const header = req.header('authorization') ?? '';
-  const [scheme, token] = header.split(' ');
-  if (scheme?.toLowerCase() !== 'bearer' || !token) {
-    return res.status(401).json({ error: 'unauthorized' });
-  }
-
-  const payload = loginService.verifyToken(token);
-  if (!payload) {
-    return res.status(401).json({ error: 'invalid or expired token' });
-  }
-
-  req.user = { id: payload.sub, email: payload.email };
-  return next();
-}
 
 loginRouter.post('/login', (req, res) => {
   const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
@@ -38,6 +19,6 @@ loginRouter.post('/login', (req, res) => {
   return res.status(result.status).json(result.data);
 });
 
-loginRouter.get('/me', requireLogin, (req: LoginRequest, res) => {
+loginRouter.get('/me', requireLogin, (req, res) => {
   return res.json({ user: req.user });
 });
